@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>HACCPチェック v3</title>
+<title>HACCPチェック v4</title>
 <meta name="claude:search" content="飲食店のHACCP衛生管理チェックリスト。日付ごとに各項目へ◯または✖を付け、担当者を登録スタッフから選ぶ。結果をLINE送信用の文章にしてコピーまたは送信できる。項目は自由に追加・削除・並べ替えができる。">
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--tx:#222;--sub:#777;--ac:#1f6f8b;--ok:#2e8b57;--bd:#ddd;--rd:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -57,6 +57,7 @@ input[type=date],input[type=text],select,textarea{display:block;width:100%;min-w
 <div class="bar"><i id="barf"></i></div>
 </div>
 <div class="items" id="items"></div>
+<div class="card" style="margin-top:8px"><div class="small" style="margin-bottom:6px">メモ</div><textarea id="memo" rows="3" placeholder="気づいたこと・対応したことなど"></textarea></div>
 <div class="card" style="margin-top:12px"><div class="small" style="margin-bottom:6px">LINE送信用の文章</div>
 <textarea id="rep" rows="7" readonly></textarea>
 <div class="row" style="margin-top:8px"><button class="btn" style="flex:1" onclick="cp()">📋 コピー</button><a class="btn" id="ln" target="_blank" rel="noopener" onclick="afterSend()" style="flex:1;text-align:center;text-decoration:none;background:#06c755;color:#fff;border-color:#06c755">LINEで送る</a></div>
@@ -99,7 +100,7 @@ function render(){
  items.forEach(function(it){var v=d.c[it.id];if(v)n++;
   h+='<div class="it'+(v?' '+v:'')+'"><span class="nm">'+esc(it.n)+'</span><span class="bt"><button class="ob o'+(v=="o"?' on':'')+'" onclick="tg(\''+it.id+'\',\'o\')">◯</button><button class="ob x'+(v=="x"?' on':'')+'" onclick="tg(\''+it.id+'\',\'x\')">✖</button></span></div>'});
  if(!items.length)h='<div class="card small">「項目編集」から、チェック項目を追加してください。</div>';
- $("items").innerHTML=h;fillSel();
+ $("items").innerHTML=h;fillSel();$("memo").value=d.m||"";
  $("prog").textContent=n+" / "+items.length+" 完了"+(n==items.length&&n>0?" 🎉":"");
  $("barf").style.width=(items.length?n/items.length*100:0)+"%";
  rep();
@@ -107,13 +108,14 @@ function render(){
 function rep(){var d=day(),k=$("date").value.split("-"),dt=new Date(k[0],k[1]-1,k[2]),w="日月火水木金土".charAt(dt.getDay()),ok=0,ng=0,ls=[];
  items.forEach(function(it){var v=d.c[it.id];if(v)ok++;if(v=="x")ng++;ls.push(it.n+"　"+(v=="o"?"◯":v=="x"?"✖":"ー"))});
  var t="【HACCPチェック】"+(+k[1])+"/"+(+k[2])+"("+w+")\n担当者:"+(d.n||"未入力")+"\n\n"+ls.join("\n")+"\n\n✖ "+ng+"件 / 記入 "+ok+"/"+items.length;
- if(items.length&&ok==items.length&&!ng)t+="\n全項目OK✅";
+ if(items.length&&ok==items.length&&!ng)t+="\n全項目OK✅";if(d.m&&d.m.trim())t+="\n\nメモ:\n"+d.m.trim();
  $("rep").value=t;$("ln").href="https://line.me/R/msg/text/?"+encodeURIComponent(t);$("msg").textContent=""}
 function cp(){var t=$("rep").value;var done=function(){$("msg").textContent="コピーしました。LINEに貼り付けてください";afterSend()};var fb=function(){$("rep").select();try{document.execCommand("copy");done()}catch(e){$("msg").textContent="文字を長押ししてコピーしてください"}};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,fb)}else{fb()}}
-function afterSend(){if(!$("rs").checked)return;setTimeout(function(){var d=day();d.c={};d.n="";sv(KD,data);render();$("msg").textContent="送信後にチェックをリセットしました"},800)}
+function afterSend(){if(!$("rs").checked)return;setTimeout(function(){var d=day();d.c={};d.n="";d.m="";sv(KD,data);render();$("msg").textContent="送信後にチェックをリセットしました"},800)}
 function tg(id,v){var d=day();d.c[id]=(d.c[id]==v?"":v);sv(KD,data);render()}
-function allOn(v){var d=day();items.forEach(function(it){d.c[it.id]=v?"o":""});if(!v)d.n="";sv(KD,data);render()}
+function allOn(v){var d=day();items.forEach(function(it){d.c[it.id]=v?"o":""});if(!v){d.n="";d.m=""}sv(KD,data);render()}
 $("date").onchange=render;
+$("memo").oninput=function(){day().m=this.value;sv(KD,data);rep()};
 $("n1").onchange=function(){day().n=this.value;sv(KD,data);rep()};
 function slist(){$("slist").innerHTML=staff.map(function(n,i){return'<li><span>'+esc(n)+'</span><button class="btn red" onclick="delSt('+i+')">削除</button></li>'}).join("")||'<li class="small">まだ登録がありません</li>'}
 function addSt(){var v=$("newst").value.trim();if(!v||staff.indexOf(v)>=0)return;staff.push(v);sv(KS,staff);$("newst").value="";slist()}
